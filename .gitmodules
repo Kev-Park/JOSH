@@ -9,7 +9,7 @@
 	url = git@github.com:yyfz/Pi3.git
 [submodule "third_party/tram"]
 	path = third_party/tram
-	url = git@github.com:yufu-wang/tram.git
+	url = https://github.com/Kev-Park/tram.git
 [submodule "third_party/deco"]
 	path = third_party/deco
 	url = git@github.com:sha2nkt/deco.git

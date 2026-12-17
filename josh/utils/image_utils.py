@@ -121,6 +121,18 @@ def _resize_mask(img, long_edge_size):
     return img.resize(new_size, interp)
 
 
+def _crop_patch_grid(img, patch_size=16):
+    """Center-crop to MASt3R's required grid, keeping the resize scale unchanged."""
+    width, height = img.size
+    crop_width = width // patch_size * patch_size
+    crop_height = height // patch_size * patch_size
+    if min(crop_width, crop_height) < patch_size:
+        raise ValueError('Image smaller than one MASt3R patch')
+    left = (width - crop_width) // 2
+    top = (height - crop_height) // 2
+    return img.crop((left, top, left + crop_width, top + crop_height))
+
+
 def load_images_and_masks(
     image_files,
     mask_files,
@@ -148,8 +160,11 @@ def load_images_and_masks(
         img = Image.open(image_files[i]).convert("RGB")
         W1, H1 = img.size
         img = _resize_pil_image(img, 512)
+        resized_shape = img.size
+        img = _crop_patch_grid(img)
         W, H = img.size
         print(f" - adding {image_files[i]} with resolution {W1}x{H1} --> {W}x{H}")
+        print(f"   MASt3R patch-grid center crop: {resized_shape} --> {img.size}")
         imgs.append(dict(
             img=ImgNorm(img)[None],
             true_shape=np.int32([img.size[::-1]]),
@@ -159,6 +174,8 @@ def load_images_and_masks(
 
         mask = Image.open(mask_files[i]).convert('L')
         mask = _resize_mask(mask, 512)
+        mask = _crop_patch_grid(mask)
+        assert mask.size == img.size
         masks.append(dict(
             img=tvf.ToTensor()(mask)[None],
             true_shape=np.int32([mask.size[::-1]]),
